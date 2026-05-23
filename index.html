@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0f1117"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="MathTutor"/>
+<meta name="description" content="Aprenda matemática do zero com passo a passo em linguagem simples"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<title>MathTutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f1117;--bg2:#171b26;--bg3:#1e2333;--card:#252b3b;
+  --border:#2e3550;--accent:#6ee7b7;--accent2:#38bdf8;
+  --yellow:#fbbf24;--pink:#f472b6;--red:#f87171;--green:#6ee7b7;--blue:#38bdf8;
+  --text:#e8eaf2;--text2:#8b92b0;--text3:#5a6080;
+  --r:12px;--r-sm:8px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;height:100dvh;font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);font-size:15px;overscroll-behavior:none}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100%;height:100dvh;overflow:hidden;flex-direction:column}
+
+/* ── TOP NAV BAR (mobile) ── */
+.topbar{display:flex;align-items:center;gap:0;background:var(--bg2);border-bottom:1px solid var(--border);padding-top:var(--safe-top);min-height:calc(52px + var(--safe-top));flex-shrink:0}
+.topbar-menu{background:none;border:none;color:var(--text2);font-size:22px;padding:14px 16px;cursor:pointer;line-height:1}
+.topbar-title{font-size:16px;font-weight:700;color:var(--accent);flex:1}
+.topbar-install{background:var(--accent);color:#0f1117;border:none;border-radius:20px;padding:6px 14px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;margin-right:12px;display:none}
+.topbar-install.show{display:block}
+
+/* ── DRAWER OVERLAY ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:90;opacity:0;pointer-events:none;transition:opacity .22s}
+.overlay.show{opacity:1;pointer-events:all}
+
+/* ── DRAWER ── */
+.drawer{position:fixed;left:0;top:0;bottom:0;width:min(82vw,300px);background:var(--bg2);z-index:100;transform:translateX(-100%);transition:transform .25s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;padding-top:var(--safe-top)}
+.drawer.open{transform:translateX(0)}
+.drawer-header{padding:18px 18px 14px;border-bottom:1px solid var(--border)}
+.drawer-header h1{font-size:18px;font-weight:700;color:var(--accent)}
+.drawer-header p{font-size:12px;color:var(--text3);margin-top:2px}
+.drawer-search{padding:10px 14px;border-bottom:1px solid var(--border)}
+.drawer-search input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 12px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none}
+.drawer-search input::placeholder{color:var(--text3)}
+.drawer-nav{flex:1;overflow-y:auto;padding:6px 0 calc(var(--safe-bot) + 12px)}
+.drawer-nav::-webkit-scrollbar{display:none}
+.cat-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1.4px;text-transform:uppercase;padding:12px 16px 5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-left:3px solid transparent;transition:all .12s}
+.nav-item:active{background:var(--card)}
+.nav-item.active{background:var(--card);border-left-color:var(--accent)}
+.nav-icon{font-size:18px;min-width:24px;text-align:center}
+.nav-name{font-size:13px;font-weight:500;color:var(--text)}
+.nav-item.active .nav-name{color:var(--accent)}
+.nav-tag{font-size:10px;color:var(--text3);margin-left:auto;font-family:'DM Mono',monospace}
+
+/* ── MAIN CONTENT ── */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.main::-webkit-scrollbar{display:none}
+.main-inner{padding:16px 16px calc(var(--safe-bot) + 24px)}
+
+/* ── WELCOME ── */
+.welcome{padding:40px 20px;text-align:center}
+.welcome .w-icon{font-size:52px;margin-bottom:16px}
+.welcome h2{font-size:20px;font-weight:700;margin-bottom:10px}
+.welcome p{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:20px}
+.welcome-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:12px;color:var(--text2);cursor:pointer}
+.chip:active{background:var(--bg3)}
+
+/* ── OPERATION PANEL ── */
+.op-header{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.op-header .oh-icon{font-size:28px}
+.op-header h2{font-size:17px;font-weight:700}
+.op-header p{font-size:12px;color:var(--text2);margin-top:2px}
+
+.formula-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 16px;margin-bottom:14px;font-family:'DM Mono',monospace;font-size:13px;color:var(--blue);text-align:center;letter-spacing:.3px;word-break:break-all}
+
+.input-section{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.input-section h3{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+
+/* input grid */
+.inputs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.inputs-grid.single{grid-template-columns:1fr}
+.inputs-grid.three{grid-template-columns:repeat(3,1fr)}
+.input-field{display:flex;flex-direction:column;gap:5px}
+.input-field label{font-size:11px;color:var(--text3)}
+.input-field input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:18px;font-weight:500;text-align:center;outline:none;width:100%;appearance:none;-webkit-appearance:none}
+.input-field input:focus{border-color:var(--accent)}
+
+/* fraction inputs */
+.fracs-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}
+.frac-stack{display:flex;flex-direction:column;align-items:center;gap:4px}
+.frac-stack label{font-size:10px;color:var(--text3)}
+.frac-stack input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:17px;font-weight:500;text-align:center;outline:none;width:70px}
+.frac-line{width:60px;height:2px;background:var(--text2)}
+.frac-sym{font-size:24px;color:var(--text3);margin-top:20px}
+
+.btn-calc{width:100%;background:var(--accent);color:#0f1117;border:none;border-radius:var(--r-sm);padding:13px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.3px}
+.btn-calc:active{opacity:.85}
+
+.err-box{background:#2a1a1a;border:1px solid var(--red);border-radius:var(--r-sm);padding:12px;color:var(--red);font-size:13px;margin-top:10px;display:none}
+.err-box.show{display:block}
+
+/* ── RESULT ── */
+.result-section{display:none}
+.result-section.show{display:block}
+
+.result-hero{background:linear-gradient(135deg,#1a2640,#1a2a1e);border:1px solid var(--accent);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.result-big{font-family:'DM Mono',monospace;font-size:32px;font-weight:500;color:var(--accent);word-break:break-all}
+.result-eq{font-size:13px;color:var(--text2);margin-top:4px;font-family:'DM Mono',monospace;word-break:break-all}
+
+.steps-wrap{margin-bottom:14px}
+.steps-wrap h3{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.step{display:flex;gap:10px;margin-bottom:8px;padding:12px;background:var(--bg3);border-radius:var(--r-sm);border-left:3px solid var(--border)}
+.step.last{border-left-color:var(--accent);background:var(--card)}
+.step-n{min-width:24px;height:24px;background:var(--bg);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);font-family:'DM Mono',monospace;flex-shrink:0;margin-top:1px}
+.step-txt{font-size:13px;color:var(--text);line-height:1.7}
+.step-txt strong{color:var(--accent);font-weight:500}
+.step-txt code{font-family:'DM Mono',monospace;background:var(--bg);padding:1px 5px;border-radius:3px;font-size:12px;color:var(--yellow)}
+
+.analogy{background:var(--bg2);border:1px solid #a16207;border-radius:var(--r-sm);padding:13px 14px;margin-bottom:16px}
+.analogy .atag{font-size:10px;font-weight:700;color:var(--yellow);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.analogy p{font-size:13px;color:var(--text2);line-height:1.65}
+.analogy strong{color:var(--yellow)}
+
+/* ── INSTALL BANNER ── */
+.install-banner{background:linear-gradient(135deg,#1a2640,#1e2a20);border:1px solid var(--accent);border-radius:var(--r);padding:14px 16px;margin-bottom:16px;display:none;align-items:center;gap:12px}
+.install-banner.show{display:flex}
+.install-banner p{flex:1;font-size:13px;color:var(--text2);line-height:1.5}
+.install-banner strong{color:var(--accent)}
+.ib-btn{background:var(--accent);color:#0f1117;border:none;border-radius:20px;padding:8px 16px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+
+/* ── BOTTOM NAV STRIP (quick access) ── */
+.bottom-nav{display:flex;background:var(--bg2);border-top:1px solid var(--border);padding-bottom:var(--safe-bot);flex-shrink:0;overflow-x:auto}
+.bottom-nav::-webkit-scrollbar{display:none}
+.bnav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 14px;cursor:pointer;flex-shrink:0;border-top:2px solid transparent;transition:all .12s}
+.bnav-item.active{border-top-color:var(--accent)}
+.bnav-item .bi{font-size:18px}
+.bnav-item .bl{font-size:10px;color:var(--text3);white-space:nowrap}
+.bnav-item.active .bl{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <button class="topbar-menu" id="menu-btn" onclick="toggleDrawer()" aria-label="Menu">☰</button>
+    <span class="topbar-title">📐 MathTutor</span>
+    <button class="topbar-install" id="install-btn">⬇ Instalar</button>
+  </div>
+
+  <!-- DRAWER OVERLAY -->
+  <div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+
+  <!-- DRAWER -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-header">
+      <h1>📐 MathTutor</h1>
+      <p>Aprenda do zero, passo a passo</p>
+    </div>
+    <div class="drawer-search">
+      <input type="search" id="search-inp" placeholder="Buscar operação..." oninput="filterNav(this.value)" autocomplete="off"/>
+    </div>
+    <nav class="drawer-nav" id="drawer-nav"></nav>
+  </aside>
+
+  <!-- MAIN SCROLL AREA -->
+  <div class="main" id="main">
+    <div class="main-inner" id="main-inner">
+
+      <!-- INSTALL BANNER -->
+      <div class="install-banner" id="install-banner">
+        <span style="font-size:28px">📲</span>
+        <p><strong>Instale o app!</strong> Adicione à tela inicial e use offline, sem internet.</p>
+        <button class="ib-btn" id="ib-btn">Instalar</button>
+      </div>
+
+      <!-- WELCOME -->
+      <div class="welcome" id="welcome">
+        <div class="w-icon">🧮</div>
+        <h2>Bem-vindo!</h2>
+        <p>Toque no menu ☰ ou em uma operação abaixo para ver o passo a passo em linguagem simples.</p>
+        <div class="welcome-chips" id="welcome-chips"></div>
+      </div>
+
+      <!-- OP PANEL -->
+      <div id="op-panel" style="display:none"></div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM QUICK NAV -->
+  <div class="bottom-nav" id="bottom-nav"></div>
+
+</div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────────────
+function mdc(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t;}return a;}
+
+const OPS = [
+  {cat:"Básico", items:[
+    {id:"add",icon:"➕",name:"Adição",tag:"a+b",
+     desc:"Somar dois números",formula:"a + b = resultado",
+     fields:[{id:"a",lbl:"Número A"},{id:"b",lbl:"Número B"}],
+     def:{a:12,b:8},
+     calc(v){const r=v.a+v.b;return{result:r,eq:`${v.a} + ${v.b} = ${r}`,
+       steps:[`Começamos com <strong>${v.a}</strong>.`,`Adicionamos <strong>${v.b}</strong>.`,`Contamos ${Math.abs(v.b)} casas para ${v.b>=0?'frente':'trás'} na reta numérica.`,`Resultado: <strong>${r}</strong>`],
+       analogy:`Você tinha <strong>${v.a} reais</strong> e ganhou mais <strong>${v.b}</strong>. Ficou com <strong>${r} reais</strong>.`}}},
+    {id:"sub",icon:"➖",name:"Subtração",tag:"a−b",
+     desc:"Diferença entre dois números",formula:"a − b = resultado",
+     fields:[{id:"a",lbl:"Número A"},{id:"b",lbl:"Subtrair"}],
+     def:{a:20,b:7},
+     calc(v){const r=v.a-v.b;return{result:r,eq:`${v.a} − ${v.b} = ${r}`,
+       steps:[`Começamos com <strong>${v.a}</strong>.`,`Retiramos <strong>${v.b}</strong>.`,`Contamos ${Math.abs(v.b)} casas para trás.`,`Resultado: <strong>${r}</strong>`],
+       analogy:`Tinha <strong>${v.a} reais</strong>, gastou <strong>${v.b}</strong>. Sobrou <strong>${r} reais</strong>.`}}},
+    {id:"mul",icon:"✖️",name:"Multiplicação",tag:"a×b",
+     desc:"Soma repetida de um número",formula:"a × b = resultado",
+     fields:[{id:"a",lbl:"Fator 1"},{id:"b",lbl:"Fator 2"}],
+     def:{a:6,b:7},
+     calc(v){const r=v.a*v.b;const ex=Array.from({length:Math.min(Math.abs(v.b),8)},()=>v.a).join("+")+(Math.abs(v.b)>8?"...":"");
+       return{result:r,eq:`${v.a} × ${v.b} = ${r}`,
+       steps:[`Multiplicar = somar <strong>${v.a}</strong> exatamente <strong>${v.b} vezes</strong>.`,`Expansão: <code>${ex}</code>`,`Tudo somado: <strong>${r}</strong>`,`Resultado: <strong>${v.a} × ${v.b} = ${r}</strong>`],
+       analogy:`<strong>${v.b} pacotes</strong> com <strong>${v.a} itens</strong> cada = <strong>${r} itens</strong> no total.`}}},
+    {id:"div",icon:"➗",name:"Divisão",tag:"a÷b",
+     desc:"Repartir em partes iguais",formula:"a ÷ b = quociente",
+     fields:[{id:"a",lbl:"Dividendo"},{id:"b",lbl:"Divisor"}],
+     def:{a:48,b:6},
+     calc(v){if(v.b===0)return{error:"Não pode dividir por zero!"};
+       const q=v.a/v.b;const qi=Math.floor(Math.abs(v.a/v.b));const resto=Math.abs(v.a)%Math.abs(v.b);
+       return{result:+q.toFixed(4),eq:`${v.a} ÷ ${v.b} = ${+q.toFixed(4)}`,
+       steps:[`Quantas vezes <strong>${v.b}</strong> cabe em <strong>${v.a}</strong>?`,`<strong>${v.b} × ${qi} = ${v.b*qi}</strong> — ${resto===0?"cabe exato ✅":"sobra "+resto}`,resto>0?`Resultado com decimal: <strong>${+q.toFixed(4)}</strong>`:`Divisão exata: <strong>${q}</strong>`,`Resultado: <strong>${v.a} ÷ ${v.b} = ${+q.toFixed(4)}</strong>`],
+       analogy:`<strong>${v.a} balas</strong> para <strong>${v.b} amigos</strong>: cada um recebe <strong>${+q.toFixed(2)}</strong>.`}}},
+    {id:"pow",icon:"⬆️",name:"Potenciação",tag:"aⁿ",
+     desc:"Multiplicar número por si mesmo n vezes",formula:"aⁿ = a × a × ... (n vezes)",
+     fields:[{id:"a",lbl:"Base"},{id:"b",lbl:"Expoente"}],
+     def:{a:2,b:8},
+     calc(v){if(v.b>30)return{error:"Use expoente até 30."};
+       const r=Math.pow(v.a,v.b);
+       const parciais=[];let ac=1;for(let i=1;i<=Math.min(v.b,6);i++){ac*=v.a;parciais.push(`${v.a}^${i}=${ac}`);}
+       return{result:r,eq:`${v.a}^${v.b} = ${r}`,
+       steps:[`Potência = multiplicar <strong>${v.a}</strong> por si mesmo <strong>${v.b} vezes</strong>.`,`Expansão: <code>${Array.from({length:Math.min(v.b,6)},()=>v.a).join("×")}${v.b>6?"×...":""}</code>`,`Acumulando: <code>${parciais.join(" → ")}${v.b>6?" → ...":""}</code>`,`Resultado: <strong>${r}</strong>`],
+       analogy:`Célula que dobra a cada hora: após <strong>${v.b}h</strong> terá <strong>${r} células</strong>.`}}},
+    {id:"sqrt",icon:"√",name:"Raiz Quadrada",tag:"√a",single:true,
+     desc:"Número que ao quadrado dá a",formula:"√a = x  onde  x × x = a",
+     fields:[{id:"a",lbl:"Número"}],def:{a:81},
+     calc(v){if(v.a<0)return{error:"Raiz de negativo não existe."};
+       const r=Math.sqrt(v.a);const ai=Math.floor(r);
+       return{result:+r.toFixed(4),eq:`√${v.a} = ${+r.toFixed(4)}`,
+       steps:[`Queremos <strong>x</strong> tal que <strong>x × x = ${v.a}</strong>.`,ai*ai===v.a?`<strong>${ai} × ${ai} = ${v.a}</strong> ✅ raiz exata!`:`<code>${ai}² = ${ai*ai}</code> (abaixo) | <code>${ai+1}² = ${(ai+1)*(ai+1)}</code> (acima)`,`Raiz exata: <strong>${+r.toFixed(4)}</strong>`,`Conferência: <code>${+r.toFixed(4)} × ${+r.toFixed(4)} ≈ ${+(r*r).toFixed(3)}</code>`],
+       analogy:`Quadrado com área <strong>${v.a}m²</strong>: cada lado mede <strong>${+r.toFixed(2)}m</strong>.`}}},
+  ]},
+  {cat:"Frações", items:[
+    {id:"frac_add",icon:"½+",name:"Soma de Frações",tag:"a/b+c/d",fracMode:true,fracSym:"+",
+     desc:"Somar duas frações",formula:"a/b + c/d = (a×d + c×b) / (b×d)",
+     def:{a:1,b:2,c:1,d:3},
+     calc(v){if(v.b===0||v.d===0)return{error:"Denominador não pode ser zero."};
+       const num=v.a*v.d+v.c*v.b,den=v.b*v.d,g=mdc(Math.abs(num),den);
+       return{result:`${num/g}/${den/g}`,eq:`${v.a}/${v.b} + ${v.c}/${v.d} = ${num/g}/${den/g}`,
+       steps:[`Denominadores diferentes: <strong>${v.b}</strong> e <strong>${v.d}</strong>.`,`Igualar: mínimo = <strong>${den}</strong>.`,`Numeradores: <code>(${v.a}×${v.d}) + (${v.c}×${v.b}) = ${v.a*v.d}+${v.c*v.b} = ${num}</code>`,`Fração: <code>${num}/${den}</code>`,g>1?`Simplificar (MDC=${g}): <strong>${num/g}/${den/g}</strong>`:`Já é mínimo: <strong>${num}/${den}</strong>`],
+       analogy:`Comeu <strong>${v.a}/${v.b}</strong> + <strong>${v.c}/${v.d}</strong> de pizza = <strong>${num/g}/${den/g}</strong>.`}}},
+    {id:"frac_sub",icon:"½−",name:"Subtração de Frações",tag:"a/b−c/d",fracMode:true,fracSym:"−",
+     desc:"Subtrair duas frações",formula:"a/b − c/d = (a×d − c×b) / (b×d)",
+     def:{a:3,b:4,c:1,d:3},
+     calc(v){if(v.b===0||v.d===0)return{error:"Denominador não pode ser zero."};
+       const num=v.a*v.d-v.c*v.b,den=v.b*v.d,g=mdc(Math.abs(num),den);
+       return{result:`${num/g}/${den/g}`,eq:`${v.a}/${v.b} − ${v.c}/${v.d} = ${num/g}/${den/g}`,
+       steps:[`Denominadores: <strong>${v.b}</strong> e <strong>${v.d}</strong>.`,`MMC = <strong>${den}</strong>.`,`Numeradores: <code>(${v.a}×${v.d}) − (${v.c}×${v.b}) = ${v.a*v.d}−${v.c*v.b} = ${num}</code>`,g>1?`Simplificar: <strong>${num/g}/${den/g}</strong>`:`Resultado: <strong>${num}/${den}</strong>`],
+       analogy:`Tinha <strong>${v.a}/${v.b}</strong> da pizza, comeu mais <strong>${v.c}/${v.d}</strong>. Sobrou <strong>${num/g}/${den/g}</strong>.`}}},
+    {id:"frac_mul",icon:"½×",name:"Multiplicação de Frações",tag:"a/b×c/d",fracMode:true,fracSym:"×",
+     desc:"Multiplicar duas frações",formula:"(a/b) × (c/d) = (a×c) / (b×d)",
+     def:{a:2,b:3,c:3,d:4},
+     calc(v){if(v.b===0||v.d===0)return{error:"Denominador não pode ser zero."};
+       const num=v.a*v.c,den=v.b*v.d,g=mdc(Math.abs(num),den);
+       return{result:`${num/g}/${den/g}`,eq:`${v.a}/${v.b} × ${v.c}/${v.d} = ${num/g}/${den/g}`,
+       steps:[`Multiplicar: numerador × numerador, denominador × denominador.`,`Numerador: <code>${v.a} × ${v.c} = ${num}</code>`,`Denominador: <code>${v.b} × ${v.d} = ${den}</code>`,g>1?`Simplificar: <strong>${num/g}/${den/g}</strong>`:`Resultado: <strong>${num}/${den}</strong>`],
+       analogy:`Metade de um terço: <strong>½ × ⅓ = ⅙</strong>. "De" em matemática = ×.`}}},
+    {id:"frac_div",icon:"½÷",name:"Divisão de Frações",tag:"a/b÷c/d",fracMode:true,fracSym:"÷",
+     desc:"Dividir frações (inverter e multiplicar)",formula:"(a/b) ÷ (c/d) = (a×d) / (b×c)",
+     def:{a:2,b:3,c:4,d:5},
+     calc(v){if(v.b===0||v.c===0||v.d===0)return{error:"Denominador não pode ser zero."};
+       const num=v.a*v.d,den=v.b*v.c,g=mdc(Math.abs(num),den);
+       return{result:`${num/g}/${den/g}`,eq:`${v.a}/${v.b} ÷ ${v.c}/${v.d} = ${num/g}/${den/g}`,
+       steps:[`Dividir por fração = multiplicar pelo <strong>inverso</strong>.`,`Inverso de <code>${v.c}/${v.d}</code> = <code>${v.d}/${v.c}</code>.`,`<code>${v.a}/${v.b} × ${v.d}/${v.c} = ${num}/${den}</code>`,g>1?`Simplificar: <strong>${num/g}/${den/g}</strong>`:`Resultado: <strong>${num}/${den}</strong>`],
+       analogy:`Quantas metades cabem em 1? <strong>1 ÷ ½ = 2</strong>. Inverte e multiplica!`}}},
+    {id:"frac_dec",icon:"0,5",name:"Fração → Decimal",tag:"a/b→x",
+     desc:"Converter fração em decimal",formula:"a ÷ b = decimal",
+     fields:[{id:"a",lbl:"Numerador"},{id:"b",lbl:"Denominador"}],def:{a:3,b:4},
+     calc(v){if(v.b===0)return{error:"Denominador não pode ser zero."};
+       const r=v.a/v.b;
+       return{result:+r.toFixed(6),eq:`${v.a}/${v.b} = ${+r.toFixed(6)}`,
+       steps:[`Fração = divisão: <code>${v.a} ÷ ${v.b}</code>.`,`Dividimos: <strong>${+r.toFixed(6)}</strong>`,`Parte inteira: <strong>${Math.floor(r)}</strong> | Decimal: <strong>.${String(+r.toFixed(6)).split(".")[1]||"0"}</strong>`,`½ = 0,5 | ¼ = 0,25 | ¾ = 0,75`],
+       analogy:`<strong>${v.a}/${v.b}</strong> de um bolo = você pega <strong>${(+r.toFixed(2)*100).toFixed(0)}%</strong> do bolo.`}}},
+  ]},
+  {cat:"Porcentagem", items:[
+    {id:"pct_of",icon:"%",name:"X% de N",tag:"x%×n",
+     desc:"Calcular x por cento de um número",formula:"(x ÷ 100) × N",
+     fields:[{id:"a",lbl:"Porcentagem (%)"},{id:"b",lbl:"Número base"}],def:{a:15,b:200},
+     calc(v){const r=v.a/100*v.b;
+       return{result:+r.toFixed(2),eq:`${v.a}% de ${v.b} = ${+r.toFixed(2)}`,
+       steps:[`"Por cento" = por 100. Então ${v.a}% = <code>${v.a}/100 = ${v.a/100}</code>.`,`Multiplicamos: <code>${v.a/100} × ${v.b} = <strong>${+r.toFixed(2)}</strong></code>`],
+       analogy:`${v.a}% de desconto em R$${v.b}: você economiza <strong>R$${+r.toFixed(2)}</strong>.`}}},
+    {id:"pct_what",icon:"?%",name:"N é X% de quê?",tag:"n/x%→T",
+     desc:"Descobrir o total a partir de uma parte",formula:"Total = N ÷ (x ÷ 100)",
+     fields:[{id:"a",lbl:"Valor parcial"},{id:"b",lbl:"Porcentagem (%)"}],def:{a:30,b:15},
+     calc(v){if(v.b===0)return{error:"Porcentagem não pode ser zero."};
+       const r=v.a/(v.b/100);
+       return{result:+r.toFixed(2),eq:`${v.a} é ${v.b}% de ${+r.toFixed(2)}`,
+       steps:[`Se ${v.a} = ${v.b}% do total, queremos 100%.`,`Total = <code>${v.a} ÷ ${v.b/100} = <strong>${+r.toFixed(2)}</strong></code>`],
+       analogy:`Pagou R$${v.a} que é ${v.b}% do valor. O produto custava <strong>R$${+r.toFixed(2)}</strong>.`}}},
+    {id:"pct_change",icon:"Δ%",name:"Variação %",tag:"(b−a)/a",
+     desc:"Quanto % algo cresceu ou caiu",formula:"((novo − antigo) / antigo) × 100",
+     fields:[{id:"a",lbl:"Valor antigo"},{id:"b",lbl:"Valor novo"}],def:{a:80,b:100},
+     calc(v){if(v.a===0)return{error:"Valor antigo não pode ser zero."};
+       const r=(v.b-v.a)/v.a*100;
+       return{result:+r.toFixed(2)+"%",eq:`Variação = ${+r.toFixed(2)}%`,
+       steps:[`Diferença: <code>${v.b} − ${v.a} = ${v.b-v.a}</code>`,`Dividir pela base: <code>${v.b-v.a} ÷ ${v.a} = ${+((v.b-v.a)/v.a).toFixed(4)}</code>`,`× 100: <strong>${+r.toFixed(2)}%</strong>`,r>=0?`📈 <strong>Aumento de ${+r.toFixed(2)}%</strong>`:`📉 <strong>Queda de ${Math.abs(+r.toFixed(2))}%</strong>`],
+       analogy:`De R$${v.a} para R$${v.b} = <strong>${r>=0?"subiu":"caiu"} ${Math.abs(+r.toFixed(2))}%</strong>.`}}},
+  ]},
+  {cat:"Álgebra", items:[
+    {id:"bhaskara",icon:"📐",name:"Bhaskara",tag:"ax²+bx+c=0",threeFields:true,
+     desc:"Resolver equação de 2º grau",formula:"x = (−b ± √(b²−4ac)) / 2a",
+     fields:[{id:"a",lbl:"a (coef. x²)"},{id:"b",lbl:"b (coef. x)"},{id:"c",lbl:"c (constante)"}],def:{a:1,b:-5,c:6},
+     calc(v){if(v.a===0)return{error:"'a' não pode ser zero (seria 1º grau)."};
+       const d=v.b*v.b-4*v.a*v.c;
+       if(d<0)return{result:"Sem raízes reais",eq:`Δ=${d} < 0`,
+         steps:[`Δ = b²−4ac = ${v.b}²−4×${v.a}×${v.c} = ${v.b*v.b}−${4*v.a*v.c} = <strong>${d}</strong>`,`Δ < 0 → <strong>sem raízes reais</strong>`,`A parábola não cruza o eixo X.`],
+         analogy:`Bola chutada que nunca toca o chão imaginário do gráfico.`};
+       const x1=(-v.b+Math.sqrt(d))/(2*v.a),x2=(-v.b-Math.sqrt(d))/(2*v.a);
+       return{result:d===0?`x=${+x1.toFixed(4)}`:`x₁=${+x1.toFixed(3)}, x₂=${+x2.toFixed(3)}`,
+         eq:d===0?`x = ${+x1.toFixed(4)}`:`x₁=${+x1.toFixed(3)} | x₂=${+x2.toFixed(3)}`,
+         steps:[`Equação: <code>${v.a}x² ${v.b>=0?"+"+v.b:v.b}x ${v.c>=0?"+"+v.c:v.c} = 0</code>`,`Δ = b²−4ac = ${v.b}²−4×${v.a}×${v.c} = <strong>${d}</strong>`,`√Δ = √${d} = <strong>${+Math.sqrt(d).toFixed(4)}</strong>`,`x₁ = (−${v.b}+${+Math.sqrt(d).toFixed(3)}) / ${2*v.a} = <strong>${+x1.toFixed(4)}</strong>`,d===0?`Raiz dupla!`:`x₂ = (−${v.b}−${+Math.sqrt(d).toFixed(3)}) / ${2*v.a} = <strong>${+x2.toFixed(4)}</strong>`],
+         analogy:`As raízes são onde a parábola cruza o eixo X — onde a bola toca o chão.`}}},
+    {id:"linear",icon:"📏",name:"Equação 1º Grau",tag:"ax+b=c",threeFields:true,
+     desc:"Resolver ax + b = c para x",formula:"x = (c − b) / a",
+     fields:[{id:"a",lbl:"a (coef. x)"},{id:"b",lbl:"b (soma)"},{id:"c",lbl:"c (resultado)"}],def:{a:3,b:5,c:20},
+     calc(v){if(v.a===0)return{error:"Coeficiente 'a' não pode ser zero."};
+       const r=(v.c-v.b)/v.a;
+       return{result:+r.toFixed(4),eq:`${v.a}x + ${v.b} = ${v.c}  →  x = ${+r.toFixed(4)}`,
+       steps:[`Equação: <code>${v.a}x + ${v.b} = ${v.c}</code>`,`Passar ${v.b} pro outro lado: <code>${v.a}x = ${v.c}−${v.b} = ${v.c-v.b}</code>`,`Dividir por ${v.a}: <code>x = ${v.c-v.b} ÷ ${v.a} = <strong>${+r.toFixed(4)}</strong></code>`,`Conferência: <code>${v.a}×${+r.toFixed(4)}+${v.b} ≈ ${+(v.a*r+v.b).toFixed(3)}</code> ✅`],
+       analogy:`"Pensei num número, multipliquei por ${v.a} e somei ${v.b}: deu ${v.c}." O número era <strong>${+r.toFixed(4)}</strong>.`}}},
+    {id:"rule3",icon:"📋",name:"Regra de Três",tag:"a:b=c:x",threeFields:true,
+     desc:"Proporção simples direta",formula:"x = (b × c) / a",
+     fields:[{id:"a",lbl:"Valor A"},{id:"b",lbl:"Valor B"},{id:"c",lbl:"Valor C"}],def:{a:5,b:35,c:8},
+     calc(v){if(v.a===0)return{error:"Valor A não pode ser zero."};
+       const x=v.b*v.c/v.a;
+       return{result:+x.toFixed(4),eq:`${v.a}:${v.b} = ${v.c}:x  →  x = ${+x.toFixed(4)}`,
+       steps:[`Proporção: <code>${v.a}/${v.b} = ${v.c}/x</code>`,`Cruzar: <code>${v.a} × x = ${v.b} × ${v.c}</code>`,`<code>${v.a}x = ${v.b*v.c}</code>`,`<code>x = ${v.b*v.c} ÷ ${v.a} = <strong>${+x.toFixed(4)}</strong></code>`],
+       analogy:`${v.a} itens custam R$${v.b}. Então ${v.c} itens custam <strong>R$${+x.toFixed(2)}</strong>.`}}},
+    {id:"pa",icon:"Σ",name:"Progressão Aritmética",tag:"PA",threeFields:true,
+     desc:"Sequência de razão constante",formula:"aₙ = a₁+(n−1)×r  |  S=n(a₁+aₙ)/2",
+     fields:[{id:"a",lbl:"1º termo (a₁)"},{id:"b",lbl:"Razão (r)"},{id:"c",lbl:"Nº termos (n)"}],def:{a:2,b:3,c:6},
+     calc(v){const an=v.a+(v.c-1)*v.b,s=v.c*(v.a+an)/2;
+       const seq=Array.from({length:Math.min(v.c,8)},(_,i)=>v.a+i*v.b);
+       return{result:`a${v.c}=${an}, S=${s}`,eq:`a₁=${v.a} r=${v.b} n=${v.c}`,
+       steps:[`PA: cada termo = anterior + razão <strong>${v.b}</strong>.`,`Termos: <code>${seq.join(", ")}${v.c>8?" ...":""}</code>`,`${v.c}º termo: <code>${v.a}+(${v.c}−1)×${v.b} = <strong>${an}</strong></code>`,`Soma: <code>${v.c}×(${v.a}+${an})/2 = <strong>${s}</strong></code>`],
+       analogy:`Escada com degraus de ${v.b}cm. O ${v.c}º degrau está a <strong>${an}cm</strong> do chão.`}}},
+  ]},
+  {cat:"Geometria", items:[
+    {id:"pythagoras",icon:"▶",name:"Pitágoras",tag:"a²+b²=c²",
+     desc:"Hipotenusa do triângulo retângulo",formula:"c = √(a² + b²)",
+     fields:[{id:"a",lbl:"Cateto a"},{id:"b",lbl:"Cateto b"}],def:{a:3,b:4},
+     calc(v){const c=Math.sqrt(v.a*v.a+v.b*v.b);
+       return{result:+c.toFixed(4),eq:`c = √(${v.a}²+${v.b}²) = ${+c.toFixed(4)}`,
+       steps:[`Cateto a=${v.a} | Cateto b=${v.b}`,`a²+b² = <code>${v.a*v.a}+${v.b*v.b} = ${v.a*v.a+v.b*v.b}</code>`,`Hipotenusa: <code>√${v.a*v.a+v.b*v.b} = <strong>${+c.toFixed(4)}</strong></code>`],
+       analogy:`TV de ${v.a}cm × ${v.b}cm: a diagonal mede <strong>${+c.toFixed(1)}cm</strong>.`}}},
+    {id:"circle",icon:"⭕",name:"Círculo",tag:"πr²",single:true,
+     desc:"Área e perímetro do círculo",formula:"A = π×r²  |  C = 2×π×r",
+     fields:[{id:"a",lbl:"Raio (r)"}],def:{a:5},
+     calc(v){if(v.a<0)return{error:"Raio deve ser positivo."};
+       const a=Math.PI*v.a*v.a,c=2*Math.PI*v.a;
+       return{result:`A=${+a.toFixed(2)}, C=${+c.toFixed(2)}`,eq:`A=${+a.toFixed(3)} | C=${+c.toFixed(3)}`,
+       steps:[`r=${v.a} | π≈3.14159`,`Área: <code>π×${v.a}² = π×${v.a*v.a} = <strong>${+a.toFixed(3)}</strong></code>`,`Circunferência: <code>2×π×${v.a} = <strong>${+c.toFixed(3)}</strong></code>`],
+       analogy:`Pizza de raio ${v.a}cm: área <strong>${+a.toFixed(1)}cm²</strong>, borda <strong>${+c.toFixed(1)}cm</strong>.`}}},
+    {id:"tri_area",icon:"△",name:"Área do Triângulo",tag:"b×h/2",
+     desc:"Área de qualquer triângulo",formula:"A = (base × altura) / 2",
+     fields:[{id:"a",lbl:"Base"},{id:"b",lbl:"Altura"}],def:{a:8,b:5},
+     calc(v){const r=v.a*v.b/2;
+       return{result:+r.toFixed(4),eq:`A = ${v.a}×${v.b}/2 = ${r}`,
+       steps:[`Triângulo = metade de um retângulo.`,`Área retângulo: <code>${v.a}×${v.b}=${v.a*v.b}</code>`,`Área triângulo: <code>${v.a*v.b}/2 = <strong>${r}</strong></code>`],
+       analogy:`Terreno triangular ${v.a}m × ${v.b}m = <strong>${r}m²</strong>.`}}},
+    {id:"dist",icon:"📍",name:"Distância entre Pontos",tag:"d(A,B)",fourFields:true,
+     desc:"Distância entre dois pontos no plano",formula:"d = √((x₂−x₁)² + (y₂−y₁)²)",
+     fields:[{id:"a",lbl:"x₁"},{id:"b",lbl:"y₁"},{id:"c",lbl:"x₂"},{id:"d",lbl:"y₂"}],def:{a:0,b:0,c:3,d:4},
+     calc(v){const dx=v.c-v.a,dy=v.d-v.b,d2=dx*dx+dy*dy,r=Math.sqrt(d2);
+       return{result:+r.toFixed(4),eq:`d = ${+r.toFixed(4)}`,
+       steps:[`A=(${v.a},${v.b}) | B=(${v.c},${v.d})`,`Δx = ${v.c}−${v.a} = <strong>${dx}</strong>`,`Δy = ${v.d}−${v.b} = <strong>${dy}</strong>`,`d = <code>√(${dx}²+${dy}²) = √${d2} = <strong>${+r.toFixed(4)}</strong></code>`],
+       analogy:`Distância em linha reta (voo de pássaro) entre dois pontos no mapa.`}}},
+    {id:"midpoint",icon:"⊙",name:"Ponto Médio",tag:"M(A,B)",fourFields:true,
+     desc:"Ponto médio entre dois pontos",formula:"M = ((x₁+x₂)/2 , (y₁+y₂)/2)",
+     fields:[{id:"a",lbl:"x₁"},{id:"b",lbl:"y₁"},{id:"c",lbl:"x₂"},{id:"d",lbl:"y₂"}],def:{a:2,b:4,c:8,d:10},
+     calc(v){const mx=(v.a+v.c)/2,my=(v.b+v.d)/2;
+       return{result:`(${mx}, ${my})`,eq:`M = (${mx}, ${my})`,
+       steps:[`A=(${v.a},${v.b}) | B=(${v.c},${v.d})`,`x médio: <code>(${v.a}+${v.c})/2 = <strong>${mx}</strong></code>`,`y médio: <code>(${v.b}+${v.d})/2 = <strong>${my}</strong></code>`,`Ponto médio: <strong>M(${mx}, ${my})</strong>`],
+       analogy:`M é o ponto exato na metade do caminho entre A e B.`}}},
+    {id:"slope",icon:"↗",name:"Coeficiente Angular",tag:"m=Δy/Δx",fourFields:true,
+     desc:"Inclinação da reta entre dois pontos",formula:"m = (y₂−y₁) / (x₂−x₁)",
+     fields:[{id:"a",lbl:"x₁"},{id:"b",lbl:"y₁"},{id:"c",lbl:"x₂"},{id:"d",lbl:"y₂"}],def:{a:0,b:1,c:3,d:7},
+     calc(v){if(v.c===v.a)return{error:"Reta vertical: m indefinido."};
+       const m=(v.d-v.b)/(v.c-v.a);
+       return{result:+m.toFixed(4),eq:`m = ${+m.toFixed(4)}`,
+       steps:[`Δy = ${v.d}−${v.b} = <strong>${v.d-v.b}</strong>`,`Δx = ${v.c}−${v.a} = <strong>${v.c-v.a}</strong>`,`m = <code>${v.d-v.b} / ${v.c-v.a} = <strong>${+m.toFixed(4)}</strong></code>`,m>0?"📈 Reta <strong>crescente</strong>.":m<0?"📉 Reta <strong>decrescente</strong>.":"Reta <strong>horizontal</strong>."],
+       analogy:`Rampa: sobe <strong>${v.d-v.b}m</strong> a cada <strong>${v.c-v.a}m</strong> horizontais.`}}},
+  ]},
+  {cat:"Divisibilidade", items:[
+    {id:"mdc_op",icon:"↓",name:"MDC",tag:"mdc(a,b)",
+     desc:"Maior divisor comum entre dois números",formula:"Algoritmo de Euclides",
+     fields:[{id:"a",lbl:"Número A"},{id:"b",lbl:"Número B"}],def:{a:48,b:36},
+     calc(v){if(v.a<=0||v.b<=0)return{error:"Use inteiros positivos."};
+       let x=Math.abs(Math.round(v.a)),y=Math.abs(Math.round(v.b));
+       const ps=[];while(y!==0){ps.push(`${x}=${y}×${Math.floor(x/y)}+${x%y}`);let t=x%y;x=y;y=t;}
+       return{result:x,eq:`MDC(${Math.round(v.a)},${Math.round(v.b)}) = ${x}`,
+       steps:[`Algoritmo de Euclides: divide repetindo até resto=0.`,...ps.map((p,i)=>`Passo ${i+1}: <code>${p}</code>`),`MDC = <strong>${x}</strong>`],
+       analogy:`Maior tamanho de quadrado que preenche exatamente um retângulo de ${Math.round(v.a)}×${Math.round(v.b)}.`}}},
+    {id:"mmc_op",icon:"↑",name:"MMC",tag:"mmc(a,b)",
+     desc:"Mínimo múltiplo comum",formula:"MMC(a,b) = (a×b) / MDC(a,b)",
+     fields:[{id:"a",lbl:"Número A"},{id:"b",lbl:"Número B"}],def:{a:4,b:6},
+     calc(v){if(v.a<=0||v.b<=0)return{error:"Use inteiros positivos."};
+       let x=Math.abs(Math.round(v.a)),y=Math.abs(Math.round(v.b));
+       let g=x,r2=y;while(r2!==0){let t=r2;r2=g%r2;g=t;}
+       const m=(x*y)/g;
+       return{result:m,eq:`MMC(${x},${y}) = ${m}`,
+       steps:[`MDC(${x},${y}) = <strong>${g}</strong>`,`MMC = (${x}×${y}) / ${g} = ${x*y}/${g} = <strong>${m}</strong>`,`Conferência: ${m}÷${x}=${m/x} ✅ | ${m}÷${y}=${m/y} ✅`],
+       analogy:`Semáforo A: ${x}s, B: ${y}s. Piscam juntos a cada <strong>${m} segundos</strong>.`}}},
+  ]},
+  {cat:"Juros", items:[
+    {id:"juros_s",icon:"💵",name:"Juros Simples",tag:"J=Pit",threeFields:true,
+     desc:"Juros sempre sobre o capital inicial",formula:"J = P × i × t  |  M = P + J",
+     fields:[{id:"a",lbl:"Capital (R$)"},{id:"b",lbl:"Taxa % por período"},{id:"c",lbl:"Períodos"}],def:{a:1000,b:2,c:12},
+     calc(v){const j=v.a*(v.b/100)*v.c,m=v.a+j;
+       return{result:`J=R$${+j.toFixed(2)}, M=R$${+m.toFixed(2)}`,eq:`J=R$${+j.toFixed(2)} | Montante=R$${+m.toFixed(2)}`,
+       steps:[`J = P×i×t = ${v.a}×${v.b/100}×${v.c} = <strong>R$${+j.toFixed(2)}</strong>`,`Montante = P+J = ${v.a}+${+j.toFixed(2)} = <strong>R$${+m.toFixed(2)}</strong>`],
+       analogy:`R$${v.a} a ${v.b}%/mês por ${v.c} meses = <strong>R$${+m.toFixed(2)}</strong>.`}}},
+    {id:"juros_c",icon:"📈",name:"Juros Compostos",tag:"M=P(1+i)ᵗ",threeFields:true,
+     desc:"Juros sobre juros",formula:"M = P × (1 + i)^t",
+     fields:[{id:"a",lbl:"Capital (R$)"},{id:"b",lbl:"Taxa % por período"},{id:"c",lbl:"Períodos"}],def:{a:1000,b:1,c:12},
+     calc(v){const m=v.a*Math.pow(1+v.b/100,v.c),j=m-v.a;
+       return{result:`J=R$${+j.toFixed(2)}, M=R$${+m.toFixed(2)}`,eq:`Montante=R$${+m.toFixed(2)}`,
+       steps:[`M = ${v.a}×(1+${v.b/100})^${v.c}`,`= ${v.a}×${+(1+v.b/100).toFixed(4)}^${v.c}`,`= <strong>R$${+m.toFixed(2)}</strong>`,`Juros ganhos: <strong>R$${+j.toFixed(2)}</strong>`],
+       analogy:`R$${v.a} investidos a ${v.b}%/mês por ${v.c} meses = <strong>R$${+m.toFixed(2)}</strong>.`}}},
+  ]},
+];
+
+// ── NAV BUILD ────────────────────────────────────────────────────────
+const drawerNav=document.getElementById('drawer-nav');
+const bottomNav=document.getElementById('bottom-nav');
+const welcomeChips=document.getElementById('welcome-chips');
+
+OPS.forEach(cat=>{
+  const cl=document.createElement('div');cl.className='cat-label';cl.textContent=cat.cat;drawerNav.appendChild(cl);
+  cat.items.forEach(op=>{
+    const el=document.createElement('div');
+    el.className='nav-item';el.dataset.id=op.id;el.dataset.search=(op.name+op.tag+op.desc).toLowerCase();
+    el.innerHTML=`<span class="nav-icon">${op.icon}</span><span class="nav-name">${op.name}</span><span class="nav-tag">${op.tag}</span>`;
+    el.onclick=()=>selectOp(op.id);
+    drawerNav.appendChild(el);
+    const chip=document.createElement('div');chip.className='chip';chip.textContent=`${op.icon} ${op.name}`;chip.onclick=()=>selectOp(op.id);
+    welcomeChips.appendChild(chip);
+  });
+});
+
+// bottom quick strip — one per category
+OPS.forEach(cat=>{
+  const first=cat.items[0];
+  const el=document.createElement('div');el.className='bnav-item';el.dataset.cat=cat.cat;
+  el.innerHTML=`<span class="bi">${first.icon}</span><span class="bl">${cat.cat}</span>`;
+  el.onclick=()=>selectOp(first.id);
+  bottomNav.appendChild(el);
+});
+
+function filterNav(q){
+  drawerNav.querySelectorAll('.nav-item').forEach(el=>{
+    el.style.display=el.dataset.search.includes(q.toLowerCase())?'':'none';
+  });
+}
+
+// ── DRAWER ──────────────────────────────────────────────────────────
+function toggleDrawer(){
+  const d=document.getElementById('drawer'),o=document.getElementById('overlay');
+  const open=d.classList.toggle('open');o.classList.toggle('show',open);
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ── FIND OP ─────────────────────────────────────────────────────────
+function findOp(id){for(const c of OPS)for(const o of c.items)if(o.id===id)return o;return null;}
+
+// ── SELECT & RENDER ─────────────────────────────────────────────────
+let curId=null;
+function selectOp(id){
+  closeDrawer();
+  curId=id;
+  const op=findOp(id);if(!op)return;
+
+  // mark nav
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
+  // mark bottom nav
+  const cat=OPS.find(c=>c.items.some(o=>o.id===id));
+  document.querySelectorAll('.bnav-item').forEach(el=>el.classList.toggle('active',cat&&el.dataset.cat===cat.cat));
+
+  document.getElementById('welcome').style.display='none';
+  const panel=document.getElementById('op-panel');panel.style.display='block';
+
+  let inputsHTML='';
+  if(op.fracMode){
+    inputsHTML=`<div class="fracs-row">
+      <div class="frac-stack">
+        <label>Numerador</label>
+        <input type="number" id="fi_a" value="${op.def.a}" inputmode="decimal"/>
+        <div class="frac-line"></div>
+        <input type="number" id="fi_b" value="${op.def.b}" inputmode="decimal"/>
+        <label>Denominador</label>
+      </div>
+      <span class="frac-sym">${op.fracSym}</span>
+      <div class="frac-stack">
+        <label>Numerador</label>
+        <input type="number" id="fi_c" value="${op.def.c}" inputmode="decimal"/>
+        <div class="frac-line"></div>
+        <input type="number" id="fi_d" value="${op.def.d}" inputmode="decimal"/>
+        <label>Denominador</label>
+      </div>
+    </div>`;
+  } else if(op.fourFields){
+    inputsHTML=`<div class="inputs-grid">
+      <div class="input-field"><label>${op.fields[0].lbl}</label><input type="number" id="fi_a" value="${op.def.a}" inputmode="decimal"/></div>
+      <div class="input-field"><label>${op.fields[1].lbl}</label><input type="number" id="fi_b" value="${op.def.b}" inputmode="decimal"/></div>
+      <div class="input-field"><label>${op.fields[2].lbl}</label><input type="number" id="fi_c" value="${op.def.c}" inputmode="decimal"/></div>
+      <div class="input-field"><label>${op.fields[3].lbl}</label><input type="number" id="fi_d" value="${op.def.d}" inputmode="decimal"/></div>
+    </div>`;
+  } else if(op.threeFields){
+    inputsHTML=`<div class="inputs-grid three">
+      <div class="input-field"><label>${op.fields[0].lbl}</label><input type="number" id="fi_a" value="${op.def.a}" inputmode="decimal"/></div>
+      <div class="input-field"><label>${op.fields[1].lbl}</label><input type="number" id="fi_b" value="${op.def.b}" inputmode="decimal"/></div>
+      <div class="input-field"><label>${op.fields[2].lbl}</label><input type="number" id="fi_c" value="${op.def.c}" inputmode="decimal"/></div>
+    </div>`;
+  } else if(op.single){
+    inputsHTML=`<div class="inputs-grid single">
+      <div class="input-field"><label>${op.fields[0].lbl}</label><input type="number" id="fi_a" value="${op.def.a}" inputmode="decimal"/></div>
+    </div>`;
+  } else {
+    inputsHTML=`<div class="inputs-grid">
+      <div class="input-field"><label>${op.fields[0].lbl}</label><input type="number" id="fi_a" value="${op.def.a}" inputmode="decimal"/></div>
+      <div class="input-field"><label>${op.fields[1].lbl}</label><input type="number" id="fi_b" value="${op.def.b}" inputmode="decimal"/></div>
+    </div>`;
+  }
+
+  panel.innerHTML=`
+    <div class="op-header">
+      <span class="oh-icon">${op.icon}</span>
+      <div><h2>${op.name}</h2><p>${op.desc}</p></div>
+    </div>
+    <div class="formula-box">${op.formula}</div>
+    <div class="input-section">
+      <h3>Insira os valores</h3>
+      ${inputsHTML}
+      <button class="btn-calc" onclick="runCalc()">Calcular e explicar ▶</button>
+      <div class="err-box" id="err-box"></div>
+    </div>
+    <div class="result-section" id="res-section">
+      <div class="result-hero">
+        <div style="width:100%">
+          <div class="result-big" id="res-big"></div>
+          <div class="result-eq" id="res-eq"></div>
+        </div>
+      </div>
+      <div class="steps-wrap">
+        <h3>Passo a passo</h3>
+        <div id="steps-list"></div>
+      </div>
+      <div class="analogy">
+        <div class="atag">💡 Na vida real</div>
+        <p id="analogy-p"></p>
+      </div>
+    </div>`;
+
+  document.getElementById('main').scrollTop=0;
+  runCalc();
+}
+
+function runCalc(){
+  const op=findOp(curId);if(!op)return;
+  const err=document.getElementById('err-box');err.classList.remove('show');
+  const g=id=>{const el=document.getElementById('fi_'+id);return el?parseFloat(el.value)||0:undefined;};
+  const v={a:g('a'),b:g('b'),c:g('c'),d:g('d')};
+  let out;
+  try{out=op.calc(v);}catch(e){err.textContent="Erro: "+e.message;err.classList.add('show');return;}
+  if(out.error){err.textContent="⚠️ "+out.error;err.classList.add('show');document.getElementById('res-section').classList.remove('show');return;}
+  document.getElementById('res-big').textContent=out.result;
+  document.getElementById('res-eq').textContent=out.eq;
+  const list=document.getElementById('steps-list');list.innerHTML='';
+  out.steps.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='step'+(i===out.steps.length-1?' last':'');
+    d.innerHTML=`<div class="step-n">${i+1}</div><div class="step-txt">${s}</div>`;
+    list.appendChild(d);
+  });
+  document.getElementById('analogy-p').innerHTML=out.analogy||'';
+  document.getElementById('res-section').classList.add('show');
+}
+
+// ── PWA INSTALL ──────────────────────────────────────────────────────
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('install-btn').classList.add('show');
+  document.getElementById('install-banner').classList.add('show');
+});
+function triggerInstall(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{
+    deferredPrompt=null;
+    document.getElementById('install-btn').classList.remove('show');
+    document.getElementById('install-banner').classList.remove('show');
+  });
+}
+document.getElementById('install-btn').onclick=triggerInstall;
+document.getElementById('ib-btn').onclick=triggerInstall;
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-btn').classList.remove('show');
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// ── SERVICE WORKER ───────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// start on Adição
+selectOp('add');
+</script>
+</body>
+</html>
